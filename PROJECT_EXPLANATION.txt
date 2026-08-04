@@ -1,0 +1,522 @@
+================================================================================
+           HOSPITAL MANAGEMENT SYSTEM - PROJECT EXPLANATION
+================================================================================
+
+TABLE OF CONTENTS
+-----------------
+1. What is this project?
+2. How is the project organized?
+3. What does each package do?
+4. What does each file do?
+5. How do the files work together?
+6. Key concepts used in this project
+7. How to compile and run
+8. Sample walkthrough (step by step)
+
+================================================================================
+1. WHAT IS THIS PROJECT?
+================================================================================
+
+This is a Hospital Management System built using Core Java.
+It runs entirely in the console (terminal / command prompt).
+There is no website, no database, and no graphical interface.
+
+What can it do?
+  - Register new patients and staff members
+  - Admit a patient into the hospital
+  - Assign a doctor or staff member to a patient
+  - Discharge a patient when treatment is done
+  - View details of any patient or staff member
+  - View a list of all patients or all staff
+
+Everything is menu-driven. When you run the program, you see a menu
+with numbered options (1 through 10). You type a number, press Enter,
+and the program does what you asked. It keeps running until you
+choose "Exit".
+
+================================================================================
+2. HOW IS THE PROJECT ORGANIZED?
+================================================================================
+
+The project uses PACKAGES to organize the code. Think of packages as
+folders that group related files together. Here is the folder structure:
+
+  src/
+  └── hospital/
+      ├── model/        --> The "things" in our system (Patient, Staff, etc.)
+      ├── exception/    --> Custom error messages
+      ├── util/         --> Helper tools (input validation)
+      ├── service/      --> The brain (all business logic lives here)
+      ├── report/       --> Generates printable reports
+      └── main/         --> The starting point of the program
+
+Total: 6 packages, 12 Java files.
+
+================================================================================
+3. WHAT DOES EACH PACKAGE DO?
+================================================================================
+
+PACKAGE: hospital.model (3 files)
+---------------------------------
+This package holds the DATA MODELS. These are the core "things" the
+system works with. Just like a hospital has patients and staff in real
+life, our program has Patient and Staff objects.
+
+Think of it like this:
+  - A Patient object is like a patient's file in a real hospital.
+  - A Staff object is like a staff member's ID card with all their info.
+  - AdmissionStatus is a label that says whether a patient is
+    "Not Admitted", "Admitted", or "Discharged".
+
+
+PACKAGE: hospital.exception (5 files)
+--------------------------------------
+This package holds CUSTOM ERROR CLASSES. In Java, when something goes
+wrong, we "throw an exception" (an error message). Instead of using
+generic errors, we created specific ones so the user gets a clear
+message about what went wrong.
+
+For example:
+  - If you try to admit a patient who is already admitted,
+    you get: "PatientAlreadyAdmittedException"
+  - If you try to register a patient with an ID that already exists,
+    you get: "DuplicatePatientException"
+
+
+PACKAGE: hospital.util (1 file)
+-------------------------------
+This package holds UTILITY (helper) tools. Right now it has one file
+called Validator. Its job is to check if the data entered by the user
+is valid. For example:
+  - Is the name empty? Not allowed.
+  - Is the age a negative number? Not allowed.
+  - Is the Patient ID blank? Not allowed.
+
+It catches bad input BEFORE it causes problems in the system.
+
+
+PACKAGE: hospital.service (1 file)
+-----------------------------------
+This is the BRAIN of the application. The HospitalService class
+contains ALL the business logic. It knows the rules:
+  - You must register a patient before admitting them.
+  - You cannot admit a patient who is already admitted.
+  - You cannot assign staff to a patient who is not admitted.
+  - You cannot discharge a patient who was never admitted.
+  - Staff must be available before they can be assigned.
+
+The main application (menu) calls methods in this class to get
+things done. This keeps the logic separate from the user interface.
+
+
+PACKAGE: hospital.report (1 file)
+----------------------------------
+This package generates READ-ONLY REPORTS. It takes patient or staff
+data and formats it into a nice, readable text block for display.
+Important: it only READS data. It never changes anything.
+
+
+PACKAGE: hospital.main (1 file)
+--------------------------------
+This is the ENTRY POINT. When you run the program, Java starts here.
+This file shows the menu, reads what the user types, and calls the
+right methods in HospitalService. It is the "face" of the application
+that the user interacts with.
+
+================================================================================
+4. WHAT DOES EACH FILE DO?
+================================================================================
+
+--- hospital/model/AdmissionStatus.java ---
+
+  TYPE: Enum (a special class with a fixed set of values)
+
+  PURPOSE: Defines the three possible states of a patient:
+    - NOT_ADMITTED  (patient is registered but not yet in the hospital)
+    - ADMITTED      (patient is currently in the hospital)
+    - DISCHARGED    (patient has left the hospital)
+
+  IMPORTANT RULE: Transitions can only go in this order:
+    NOT_ADMITTED  -->  ADMITTED  -->  DISCHARGED
+
+  You CANNOT go backwards. You CANNOT skip a step. The method
+  canTransitionTo() checks if a transition is allowed.
+
+  Example:
+    A patient who is NOT_ADMITTED can move to ADMITTED.      (allowed)
+    A patient who is ADMITTED can move to DISCHARGED.         (allowed)
+    A patient who is DISCHARGED cannot move to ADMITTED.      (blocked)
+    A patient who is NOT_ADMITTED cannot move to DISCHARGED.  (blocked)
+
+
+--- hospital/model/Patient.java ---
+
+  TYPE: Class
+
+  PURPOSE: Represents one patient. Stores all their information:
+    - Patient ID (unique identifier, like "P001")
+    - Patient Name
+    - Age
+    - Gender
+    - Disease (what they are being treated for)
+    - Admission Status (Not Admitted / Admitted / Discharged)
+    - Admission Date (when they were admitted)
+    - Discharge Date (when they were discharged)
+    - Assigned Staff (the doctor or nurse taking care of them)
+    - Medical History (a list of events, like "Admitted on 2026-07-04")
+
+  KEY DESIGN: All fields are PRIVATE. This means no outside code can
+  directly change a patient's data. Instead, there are controlled
+  methods:
+    - admit()             --> changes status to ADMITTED
+    - discharge()         --> changes status to DISCHARGED
+    - assignStaff(staff)  --> links a staff member to this patient
+    - addMedicalHistory() --> adds a note to the patient's history
+    - getPatientReport()  --> returns a formatted text report
+
+  WHY? This is called ENCAPSULATION. It prevents accidental or
+  unauthorized changes. For example, you cannot directly set a
+  patient's status to "DISCHARGED" without going through the proper
+  discharge process.
+
+  The medical history is returned as an UNMODIFIABLE list. This means
+  if someone gets the list, they can read it but cannot add or remove
+  items from it. Only the addMedicalHistory() method can add entries.
+
+
+--- hospital/model/Staff.java ---
+
+  TYPE: Class
+
+  PURPOSE: Represents one staff member (doctor, nurse, etc.). Stores:
+    - Staff ID (unique identifier, like "S001")
+    - Staff Name
+    - Department (e.g., "Cardiology", "Emergency")
+    - Designation (e.g., "Senior Doctor", "Nurse")
+    - Availability (is this staff member free to take patients?)
+    - Assigned Patients (list of patient IDs they are caring for)
+
+  CONTROLLED METHODS:
+    - assignPatient(patientId)  --> adds a patient to their list
+    - removePatient(patientId)  --> removes a patient from their list
+    - markAvailable()           --> sets availability to true
+    - markUnavailable()         --> sets availability to false
+    - getStaffReport()          --> returns a formatted text report
+
+  The assigned patients list is returned as UNMODIFIABLE, just like
+  the patient's medical history.
+
+
+--- hospital/exception/DuplicatePatientException.java ---
+
+  PURPOSE: Thrown when you try to register a patient with an ID that
+  already exists in the system.
+  Example message: "Patient with ID 'P001' already exists."
+
+
+--- hospital/exception/DuplicateStaffException.java ---
+
+  PURPOSE: Thrown when you try to register a staff member with an ID
+  that already exists in the system.
+  Example message: "Staff member with ID 'S001' already exists."
+
+
+--- hospital/exception/PatientAlreadyAdmittedException.java ---
+
+  PURPOSE: Thrown when you try to admit a patient who is already in
+  the ADMITTED state.
+  Example message: "Patient 'P001' is already admitted."
+
+
+--- hospital/exception/PatientNotAdmittedException.java ---
+
+  PURPOSE: Thrown when you try to discharge a patient or assign staff
+  to a patient who is NOT currently admitted.
+  Example message: "Patient 'P001' is not currently admitted."
+
+
+--- hospital/exception/StaffUnavailableException.java ---
+
+  PURPOSE: Thrown when you try to assign a staff member who is marked
+  as unavailable.
+  Example message: "Staff member 'S001' (Dr. Smith) is currently unavailable."
+
+
+--- hospital/util/Validator.java ---
+
+  TYPE: Utility class (cannot be instantiated, only has static methods)
+
+  PURPOSE: Validates user input before it reaches the business logic.
+
+  METHODS:
+    - validateNotEmpty(value, fieldName)
+        Checks that a string is not null or blank.
+        Throws error if it is.
+
+    - validateAge(age)
+        Checks that age is between 1 and 150.
+        Throws error if it is not.
+
+    - validateId(id, fieldName)
+        Checks that an ID string is not null or blank.
+
+    - validateMenuChoice(choice, min, max)
+        Checks that a menu selection is within the valid range.
+
+
+--- hospital/service/HospitalService.java ---
+
+  TYPE: Service class (the brain of the application)
+
+  PURPOSE: Contains ALL the business logic. This is the most important
+  file in the project. It manages two collections:
+
+    - patients   --> a HashMap where the key is the Patient ID
+                     and the value is the Patient object
+    - staffMembers --> a HashMap where the key is the Staff ID
+                       and the value is the Staff object
+
+  WHY HashMap? Because we need to look up patients and staff by their
+  ID very quickly. HashMap gives us instant lookup (O(1) time).
+
+  METHODS:
+
+    registerPatient(id, name, age, gender, disease)
+      - Validates all inputs using Validator
+      - Checks for duplicate ID
+      - Creates a new Patient object and stores it
+
+    admitPatient(patientId)
+      - Finds the patient by ID
+      - Checks if the state transition is valid
+      - Calls patient.admit()
+      - Adds a medical history entry
+
+    dischargePatient(patientId)
+      - Finds the patient by ID
+      - Checks if the state transition is valid
+      - Removes the patient from the assigned staff's list
+      - Calls patient.discharge()
+      - Adds a medical history entry
+
+    assignStaffToPatient(patientId, staffId)
+      - Finds both the patient and the staff
+      - Checks that the patient is ADMITTED
+      - Checks that the staff is AVAILABLE
+      - Links them together
+      - Adds a medical history entry
+
+    registerStaff(id, name, department, designation)
+      - Validates all inputs
+      - Checks for duplicate ID
+      - Creates a new Staff object and stores it
+
+    getPatient(patientId) --> returns a Patient object
+    getStaff(staffId)     --> returns a Staff object
+    getAllPatients()       --> returns an unmodifiable list of all patients
+    getAllStaff()          --> returns an unmodifiable list of all staff
+
+
+--- hospital/report/ReportGenerator.java ---
+
+  TYPE: Utility class (only static methods)
+
+  PURPOSE: Takes data and formats it into nice-looking text reports.
+
+  METHODS:
+    - generatePatientReport(patient) --> detailed report for one patient
+    - generateStaffReport(staff)     --> detailed report for one staff
+    - generateAllPatientsReport(list) --> summary table of all patients
+    - generateAllStaffReport(list)    --> summary table of all staff
+
+  IMPORTANT: This class NEVER modifies any data. It only reads and
+  formats. This is the "read-only reports" requirement.
+
+
+--- hospital/main/HospitalApplication.java ---
+
+  TYPE: Main class (entry point)
+
+  PURPOSE: This is where the program starts. It contains the main()
+  method that Java looks for when you run the program.
+
+  HOW IT WORKS:
+    1. It creates a HospitalService object (the brain).
+    2. It shows a menu with 10 options.
+    3. It reads the user's choice.
+    4. Based on the choice, it calls the right method:
+         Choice 1  --> registerPatient()
+         Choice 2  --> registerStaff()
+         Choice 3  --> admitPatient()
+         Choice 4  --> assignStaffToPatient()
+         Choice 5  --> dischargePatient()
+         Choice 6  --> viewPatient()
+         Choice 7  --> viewStaff()
+         Choice 8  --> viewAllPatients()
+         Choice 9  --> viewAllStaff()
+         Choice 10 --> Exit
+    5. If anything goes wrong, it catches the exception and shows
+       a friendly error message.
+    6. It loops back to step 2 until the user chooses Exit.
+
+  INPUT HELPERS:
+    - readStringInput(prompt) --> reads a text input from the user
+    - readIntInput(prompt)    --> reads a number input; keeps asking
+                                  if the user types something invalid
+
+================================================================================
+5. HOW DO THE FILES WORK TOGETHER?
+================================================================================
+
+Here is the flow of the application, showing how files interact:
+
+  USER types a menu choice
+       |
+       v
+  HospitalApplication.java  (reads input, shows menu)
+       |
+       v
+  HospitalService.java  (applies business rules)
+       |
+       +--> Validator.java  (checks if input is valid)
+       |
+       +--> Patient.java / Staff.java  (creates or updates objects)
+       |
+       +--> AdmissionStatus.java  (checks if state transition is allowed)
+       |
+       +--> Custom Exceptions  (thrown if something is wrong)
+       |
+       v
+  ReportGenerator.java  (formats data for display)
+       |
+       v
+  USER sees the result on screen
+
+
+EXAMPLE FLOW: Admitting a Patient
+
+  1. User selects option 3 (Admit Patient) in HospitalApplication.
+  2. HospitalApplication asks for the Patient ID.
+  3. HospitalApplication calls service.admitPatient("P001").
+  4. HospitalService finds the patient in the HashMap.
+  5. HospitalService checks: can NOT_ADMITTED transition to ADMITTED?
+     --> AdmissionStatus.canTransitionTo() says YES.
+  6. HospitalService calls patient.admit().
+  7. Patient sets its status to ADMITTED and records today's date.
+  8. HospitalService adds "Admitted on 2026-07-04" to medical history.
+  9. Control returns to HospitalApplication, which prints a success message.
+
+EXAMPLE FLOW: Trying to Admit an Already Admitted Patient
+
+  1. User selects option 3 (Admit Patient).
+  2. User enters "P001" (who is already admitted).
+  3. HospitalService checks: can ADMITTED transition to ADMITTED?
+     --> AdmissionStatus.canTransitionTo() says NO.
+  4. HospitalService throws PatientAlreadyAdmittedException.
+  5. HospitalApplication catches the exception.
+  6. HospitalApplication shows: "[ERROR] Patient 'P001' is already admitted."
+  7. Menu appears again. Program continues.
+
+================================================================================
+6. KEY CONCEPTS USED IN THIS PROJECT
+================================================================================
+
+ENCAPSULATION
+  All fields in Patient and Staff are private. You cannot do
+  patient.admissionStatus = DISCHARGED directly. You must use the
+  admit() and discharge() methods. This protects the data from
+  being changed in wrong ways.
+
+PACKAGES
+  Code is organized into folders (packages) by responsibility.
+  Model classes go in hospital.model, exceptions in hospital.exception,
+  and so on. This keeps the project clean and easy to navigate.
+
+ENUMS
+  AdmissionStatus is an enum. It defines exactly three possible values.
+  You cannot create a fourth status. This makes the code safer because
+  the compiler will catch invalid values.
+
+COLLECTIONS FRAMEWORK
+  - HashMap is used to store patients and staff for fast lookup by ID.
+  - ArrayList is used for medical history and assigned patient lists.
+  - Collections.unmodifiableList() is used to return read-only copies
+    so outside code cannot accidentally modify internal data.
+
+EXCEPTION HANDLING
+  - 5 custom exceptions for specific error cases.
+  - IllegalArgumentException for general input validation errors.
+  - try-catch blocks in the main application to handle errors gracefully
+    without crashing the program.
+
+ACCESS MODIFIERS
+  - private: fields in Patient and Staff (hidden from outside)
+  - public: methods that other classes need to call
+  - Methods like admit() are public but they enforce rules internally.
+
+================================================================================
+7. HOW TO COMPILE AND RUN
+================================================================================
+
+STEP 1: Open a terminal / command prompt.
+
+STEP 2: Navigate to the project folder:
+  cd c:\HospitalManagementSystem
+
+STEP 3: Compile all Java files:
+  javac -d out src/hospital/model/*.java src/hospital/exception/*.java src/hospital/util/*.java src/hospital/service/*.java src/hospital/report/*.java src/hospital/main/*.java
+
+  What this does:
+    - javac is the Java compiler.
+    - -d out tells it to put the compiled files in the "out" folder.
+    - The rest lists all the source files to compile.
+
+STEP 4: Run the program:
+  java -cp out hospital.main.HospitalApplication
+
+  What this does:
+    - java runs the compiled program.
+    - -cp out tells Java to look in the "out" folder for compiled files.
+    - hospital.main.HospitalApplication is the full name of the main class.
+
+STEP 5: You will see the menu. Start using the system!
+
+================================================================================
+8. SAMPLE WALKTHROUGH (STEP BY STEP)
+================================================================================
+
+When you run the program, here is what a typical session looks like:
+
+  1. Choose option 1 (Register Patient)
+     Enter: ID = P001, Name = John Smith, Age = 45,
+            Gender = Male, Disease = Pneumonia
+     Result: "Patient 'John Smith' registered successfully with ID: P001"
+
+  2. Choose option 2 (Register Staff)
+     Enter: ID = S001, Name = Dr. Sarah Wilson,
+            Department = Pulmonology, Designation = Senior Doctor
+     Result: "Staff 'Dr. Sarah Wilson' registered successfully with ID: S001"
+
+  3. Choose option 3 (Admit Patient)
+     Enter: Patient ID = P001
+     Result: "Patient 'P001' has been admitted."
+
+  4. Choose option 4 (Assign Staff to Patient)
+     Enter: Patient ID = P001, Staff ID = S001
+     Result: "Staff 'S001' assigned to Patient 'P001'."
+
+  5. Choose option 6 (View Patient)
+     Enter: Patient ID = P001
+     Result: A detailed report showing all of John Smith's information,
+             including that he is admitted and assigned to Dr. Sarah Wilson.
+
+  6. Choose option 5 (Discharge Patient)
+     Enter: Patient ID = P001
+     Result: "Patient 'P001' has been discharged."
+
+  7. Choose option 10 (Exit)
+     Result: "Thank you for using Hospital Management System. Goodbye!"
+
+================================================================================
+                          END OF EXPLANATION
+================================================================================
